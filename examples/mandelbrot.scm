@@ -1,7 +1,7 @@
 (import srfi-4 opencl chicken.file.posix srfi-18 chicken.condition
         stb-image-write)
 
-(define device (car (reverse (flatten (map (cut platform-devices <> 'gpu) (platforms))))))
+(define device (car (reverse (flatten (map platform-devices (platforms))))))
 (define context (context-create device))
 (define cq (command-queue-create context device))
 (define w 3840)
