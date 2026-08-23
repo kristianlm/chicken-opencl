@@ -13,9 +13,9 @@
                 (program-create context "#include \"mandelbrot.cl\"")
                 device)
                "mandelbrot")))
-  (kernel-arg-set! kernel 0 (f64vector -2.0))   ;; x0
-  (kernel-arg-set! kernel 1 (f64vector  1.0))   ;; y0
-  (kernel-arg-set! kernel 2 (f64vector  0.001)) ;; stepSize
+  (kernel-arg-set! kernel 0 (f32vector -2.0))   ;; x0
+  (kernel-arg-set! kernel 1 (f32vector  1.0))   ;; y0
+  (kernel-arg-set! kernel 2 (f32vector  0.001)) ;; stepSize
   (kernel-arg-set! kernel 3 (u32vector 256))    ;; maxIterations
   (kernel-arg-set! kernel 4 out)
   (kernel-arg-set! kernel 5 (s32vector w)) ;; windowWidth

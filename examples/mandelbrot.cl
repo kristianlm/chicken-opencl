@@ -21,11 +21,9 @@
 // This agreement shall be governed in all respects by the laws of the State of California and
 // by the laws of the United States of America.
 
-#pragma OPENCL EXTENSION cl_khr_fp64 : enable
-
 __kernel void mandelbrot (
-  const double x0, const double y0,
-  const double stepSize,
+  const float x0, const float y0,
+  const float stepSize,
   const uint maxIterations,
   __global uchar *restrict framebuffer,
   // __constant const unsigned int *restrict colorLUT,
@@ -33,13 +31,13 @@ __kernel void mandelbrot (
 
   const size_t windowPosX = get_global_id(0);
   const size_t windowPosY = get_global_id(1);
-  const double stepPosX = x0 + (windowPosX * stepSize);
-  const double stepPosY = y0 - (windowPosY * stepSize);
+  const float stepPosX = x0 + (windowPosX * stepSize);
+  const float stepPosY = y0 - (windowPosY * stepSize);
 
-  double x = 0.0;
-  double y = 0.0;
-  double xSqr = 0.0;
-  double ySqr = 0.0;
+  float x = 0.0;
+  float y = 0.0;
+  float xSqr = 0.0;
+  float ySqr = 0.0;
   uint iterations = 0;
 
 #pragma unroll 20
