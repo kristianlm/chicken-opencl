@@ -3,7 +3,7 @@
         chicken.pretty-print
         (only chicken.gc set-finalizer!)
         (only chicken.string conc)
-        (only chicken.blob make-blob blob? blob->string blob-size)
+        chicken.number-vector
         srfi-4)
 
 (foreign-declare "
@@ -89,14 +89,14 @@ void chicken_opencl_notify_cb(const char *errinfo, const void *private_info, siz
  return (num_platforms);
 ")))
 
-(define-record cl_platform blob)
-(define-record-printer cl_platform
+(define-record cl_platform bv)
+(set! (record-printer cl_platform)
   (lambda (x op)
     (display "#<cl_platform " op)
     (write (platform-name x) op)
     (display ">" op)))
 (define-foreign-type cl_platform_id (c-pointer "cl_platform_id")
-  (lambda (x) (location (cl_platform-blob x)))
+  (lambda (x) (location (cl_platform-bv x)))
   (lambda (x) (error "internal error: cannot return cl_platform_id by value")))
 
 (define size_cl_platform_id (foreign-value "sizeof(cl_platform_id *)" int))
@@ -108,20 +108,20 @@ void chicken_opencl_notify_cb(const char *errinfo, const void *private_info, siz
 
 (define (platforms)
   (let* ((num-platforms (platforms%))
-         (blob (make-u8vector (* num-platforms size_cl_platform_id))))
+         (bv (make-u8vector (* num-platforms size_cl_platform_id))))
 
     (if (= num-platforms 0)
         '()
         (begin
-          ;; fill blob with all platforms as demanded by the C API
+          ;; fill bv with all platforms as demanded by the C API
           (status-check
            ((foreign-lambda* int ((int num_platforms) (u8vector dest))
                              "return (clGetPlatformIDs(num_platforms, (cl_platform_id *)dest, NULL));")
-            num-platforms blob)
+            num-platforms bv)
            "clGetPlatformIDs" 'platforms)
 
-          ;; go from one big blob into one blob per platform
-          (map make-cl_platform (u8vector-split blob num-platforms size_cl_platform_id))))))
+          ;; go from one big bv into one bv per platform
+          (map make-cl_platform (u8vector-split bv num-platforms size_cl_platform_id))))))
 
 (define-foreign-type cl_platform_info int)
 
@@ -148,14 +148,14 @@ void chicken_opencl_notify_cb(const char *errinfo, const void *private_info, siz
 
 ;; ============================= devices ====================
 
-(define-record cl_device blob)
-(define-record-printer cl_device
+(define-record cl_device bv)
+(set! (record-printer cl_device)
   (lambda (x op)
     (display "#<cl_device " op)
     (write (device-name x) op)
     (display ">" op)))
 (define-foreign-type cl_device_id (c-pointer "cl_device_id")
-  (lambda (x) (location (cl_device-blob x)))
+  (lambda (x) (location (cl_device-bv x)))
   (lambda (x) (error "internal error: cannot return cl_device_id by value")))
 
 (define (platform-devices platform #!optional (device-type 'all))
@@ -177,15 +177,15 @@ void chicken_opencl_notify_cb(const char *errinfo, const void *private_info, siz
 
   (define size_cl_device_id (foreign-value "sizeof(cl_device_id)" size_t))
 
-  (let ((blob (make-u8vector (* size_cl_device_id num-devices))))
+  (let ((bv (make-u8vector (* size_cl_device_id num-devices))))
     ((foreign-lambda* size_t ((cl_platform_id platform)
-                              (u8vector blob)
+                              (u8vector bv)
                               (unsigned-integer64 device_type)
                               (size_t num_devices))
-                      "clGetDeviceIDs(*platform, device_type, num_devices, (cl_device_id*)blob, 0);"
+                      "clGetDeviceIDs(*platform, device_type, num_devices, (cl_device_id*)bv, 0);"
                       "return(num_devices);")
-     platform blob device_type num-devices)
-    (map make-cl_device (u8vector-split blob num-devices size_cl_device_id))))
+     platform bv device_type num-devices)
+    (map make-cl_device (u8vector-split bv num-devices size_cl_device_id))))
 
 (define-foreign-type cl_device_info int)
 
@@ -320,25 +320,25 @@ void chicken_opencl_notify_cb(const char *errinfo, const void *private_info, siz
 
 ;; ==================== context ====================
 
-(define-record cl_context blob)
+(define-record cl_context bv)
 (define-foreign-type cl_context (c-pointer "cl_context")
-  (lambda (x) (location (cl_context-blob x)))
+  (lambda (x) (location (cl_context-bv x)))
   (lambda (x) (error "internal error: cannot return cl_context by value")))
 
 (define (context-release! context)
-  (when (cl_context-blob context)
+  (when (cl_context-bv context)
     (status-check ((foreign-lambda* int ((cl_context context))
                                     "return(clReleaseContext(*context));")
                    context)
                   "clReleaseContext" 'context-release!)
-    (cl_context-blob-set! context #f)))
+    (cl_context-bv-set! context #f)))
 
 (define (context-allocate)
   (make-cl_context (make-u8vector (foreign-value "sizeof(cl_context)" int))))
 
 (define (context-create devices #!key (finalizer (lambda (x) (set-finalizer! x context-release!))))
   (let ((devices (if (pair? devices) devices (list devices)))) ;; list is optional
-    (let* ((concatenated (list->u8vector (flatten (map (o u8vector->list cl_device-blob) devices))))
+    (let* ((concatenated (list->u8vector (flatten (map (o u8vector->list cl_device-bv) devices))))
            (context (context-allocate)))
       (status-check
        ((foreign-lambda* int ((cl_context context) (u8vector device_list) (size_t num_devices))
@@ -353,8 +353,8 @@ void chicken_opencl_notify_cb(const char *errinfo, const void *private_info, siz
 
 ;; ==================== events ====================
 
-(define-record cl_event blob)
-(define-record-printer cl_event
+(define-record cl_event bv)
+(set! (record-printer cl_event)
   (lambda (x op)
     (display "#<cl_event " op)
     (write (event-command-type x) op)
@@ -362,18 +362,18 @@ void chicken_opencl_notify_cb(const char *errinfo, const void *private_info, siz
     (write (event-status x) op)
     (display ">" op)))
 (define-foreign-type cl_event (c-pointer "cl_event")
-  (lambda (x) (and x (location (cl_event-blob x))))
+  (lambda (x) (and x (location (cl_event-bv x))))
   (lambda (x) (error "internal error: cannot return cl_event by value")))
 
 
 (define (event-release! event)
-  (when (cl_event-blob event)
+  (when (cl_event-bv event)
     (status-check ((foreign-lambda* int ((cl_event event)) "return(clReleaseEvent(*event));") event)
                   "clReleaseEvent" 'event-release!)
-    (cl_event-blob-set! event #f)))
+    (cl_event-bv-set! event #f)))
 
 (define (event-allocate)
-  (make-cl_event (make-string (foreign-value "sizeof(cl_event)" int) #\null)))
+  (make-cl_event (make-u8vector (foreign-value "sizeof(cl_event)" int) 0)))
 
 (define (event-create context)
   (let ((event (event-allocate)))
@@ -440,25 +440,25 @@ void chicken_opencl_notify_cb(const char *errinfo, const void *private_info, siz
 
 ;; ==================== command queue ====================
 
-(define-record cl_command-queue blob context)
+(define-record cl_command-queue bv context)
 (define-foreign-type cl_command-queue (c-pointer "cl_command_queue")
-  (lambda (x) (location (cl_command-queue-blob x)))
+  (lambda (x) (location (cl_command-queue-bv x)))
   (lambda (x) (error "internal error: cannot return cl_command-queue by value")))
 
 
 (define (command-queue-release! cq)
-  (when (cl_command-queue-blob cq)
+  (when (cl_command-queue-bv cq)
     (status-check ((foreign-lambda* int ((cl_command-queue cq)) "return(clReleaseCommandQueue(*cq));") cq)
                   "clReleaseCommandQueue" 'command-queue-release!)
-    (cl_command-queue-blob-set! cq #f)))
+    (cl_command-queue-bv-set! cq #f)))
 
 (define (command-queue-create context device
                        #!key out-of-order profile
                        (finalizer (lambda (x) (set-finalizer! x command-queue-release!))))
   (let* ((properties (+ (if out-of-order (foreign-value "CL_QUEUE_OUT_OF_ORDER_EXEC_MODE_ENABLE" int) 0)
                         (if profile (foreign-value "CL_QUEUE_PROFILING_ENABLE" int) 0)))
-         (blob (make-u8vector (foreign-value "sizeof(cl_command_queue)" int)))
-         (cq (make-cl_command-queue blob context)))
+         (bv (make-u8vector (foreign-value "sizeof(cl_command_queue)" int)))
+         (cq (make-cl_command-queue bv context)))
     (status-check
      ((foreign-lambda* int ((cl_context context) (cl_device_id device) (int properties) (cl_command-queue cq))
                        "int status;"
@@ -476,8 +476,8 @@ void chicken_opencl_notify_cb(const char *errinfo, const void *private_info, siz
 
 ;; ==================== buffer ====================
 
-(define-record cl_mem blob type)
-(define-record-printer cl_mem
+(define-record cl_mem bv type)
+(set! (record-printer cl_mem)
   (lambda (x op)
     (display "#<cl_mem " op)
     (write (mem-type x) op)
@@ -485,7 +485,7 @@ void chicken_opencl_notify_cb(const char *errinfo, const void *private_info, siz
     (write (mem-size x) op)
     (display ">" op)))
 (define-foreign-type cl_mem (c-pointer "cl_mem")
-  (lambda (x) (location (cl_mem-blob x)))
+  (lambda (x) (location (cl_mem-bv x)))
   (lambda (x) (error "internal error: cannot return cl_mem by value")))
 
 (define-foreign-type cl_mem_info int)
@@ -533,8 +533,7 @@ if(type == CL_MEM_OBJECT_PIPE)           return (\"pipe\");
 
 ;; size in bytes
 (define (object-size x)
-  (cond ((blob? x) (blob-size x))
-        (( u8vector? x) (* 1 ( u8vector-length x)))
+  (cond (( u8vector? x) (* 1 ( u8vector-length x)))
         (( s8vector? x) (* 1 ( s8vector-length x)))
         ((u16vector? x) (* 2 (u16vector-length x)))
         ((s16vector? x) (* 2 (s16vector-length x)))
@@ -547,23 +546,21 @@ if(type == CL_MEM_OBJECT_PIPE)           return (\"pipe\");
         ((cl_mem?    x) (mem-size x))
         (else (error "cannot determine object size" x))))
 
-(define (srfi4-vector-blob x) ;; any type that works with the foreign type scheme-pointer
-  (cond ((blob? x) x)
-        (( u8vector? x) ( u8vector->blob/shared x))
-        (( s8vector? x) ( s8vector->blob/shared x))
-        ((u16vector? x) (u16vector->blob/shared x))
-        ((s16vector? x) (s16vector->blob/shared x))
-        ((u32vector? x) (u32vector->blob/shared x))
-        ((s32vector? x) (s32vector->blob/shared x))
-        ((u64vector? x) (u64vector->blob/shared x))
-        ((s64vector? x) (s64vector->blob/shared x))
-        ((f32vector? x) (f32vector->blob/shared x))
-        ((f64vector? x) (f64vector->blob/shared x))
-        (else (error "cannot get blob from" x))))
+(define (srfi4-vector-bv x) ;; any type that works with the foreign type scheme-pointer
+  (cond (( u8vector? x) x)
+        (( s8vector? x) ( s8vector->bytevector/shared x))
+        ((u16vector? x) (u16vector->bytevector/shared x))
+        ((s16vector? x) (s16vector->bytevector/shared x))
+        ((u32vector? x) (u32vector->bytevector/shared x))
+        ((s32vector? x) (s32vector->bytevector/shared x))
+        ((u64vector? x) (u64vector->bytevector/shared x))
+        ((s64vector? x) (s64vector->bytevector/shared x))
+        ((f32vector? x) (f32vector->bytevector/shared x))
+        ((f64vector? x) (f64vector->bytevector/shared x))
+        (else (error "cannot get u8vector from" x))))
 
 (define (object-type x)
-  (cond ((blob? x) 'blob)
-        (( u8vector? x) 'u8)
+  (cond (( u8vector? x) 'u8)
         (( s8vector? x) 's8)
         ((u16vector? x) 'u16)
         ((s16vector? x) 's16)
@@ -576,28 +573,27 @@ if(type == CL_MEM_OBJECT_PIPE)           return (\"pipe\");
         ((cl_mem?    x) (cl_mem-type x))
         (else (error "cannot determine type from" x))))
 
-;; ((blob->type-converter 'f32) (f32vector->blob/shared (f32vector 1 2)))
-(define (blob->type-converter x) ;; <-- a symbol like 'f32
+;; ((bytevector->type-converter 'f32) (f32vector->bytevector/shared (f32vector 1 2)))
+(define (bytevector->type-converter x) ;; <-- a symbol like 'f32
   (case x
-    ((blob) (lambda (x) x))
-    (( u8) blob->u8vector/shared)
-    (( s8) blob->s8vector/shared)
-    ((u16) blob->u16vector/shared)
-    ((s16) blob->s16vector/shared)
-    ((u32) blob->u32vector/shared)
-    ((s32) blob->s32vector/shared)
-    ((u64) blob->u64vector/shared)
-    ((s64) blob->s64vector/shared)
-    ((f32) blob->f32vector/shared)
-    ((f64) blob->f64vector/shared)
+    (( u8) (lambda (x) x)) ;; u8->u8 is noop
+    (( s8) bytevector->s8vector/shared)
+    ((u16) bytevector->u16vector/shared)
+    ((s16) bytevector->s16vector/shared)
+    ((u32) bytevector->u32vector/shared)
+    ((s32) bytevector->s32vector/shared)
+    ((u64) bytevector->u64vector/shared)
+    ((s64) bytevector->s64vector/shared)
+    ((f32) bytevector->f32vector/shared)
+    ((f64) bytevector->f64vector/shared)
     (else (if (procedure? x) x
               (error "dont know how to convert type" x)))))
 
 (define (mem-release! mem)
-  (when (cl_mem-blob mem)
+  (when (cl_mem-bv mem)
     (status-check ((foreign-lambda* int ((cl_mem mem)) "return(clReleaseMemObject(*mem));") mem)
                   "clReleaseMem" 'mem-release!)
-    (cl_mem-blob-set! mem #f)))
+    (cl_mem-bv-set! mem #f)))
 
 (define buffer-release! mem-release!) ;; for API consistency
 
@@ -628,7 +624,7 @@ if(type == CL_MEM_OBJECT_PIPE)           return (\"pipe\");
                                      context
                                      (or type
                                          (if (integer? source)
-                                             'blob
+                                             'bv
                                              (object-type source)))
                                      flags finalizer)))
         (cond ((cl_mem? source) (error 'buffer-create "TODO: buffer-copy on source" source))
@@ -637,7 +633,7 @@ if(type == CL_MEM_OBJECT_PIPE)           return (\"pipe\");
       (let ()
         (unless (integer? source/size)
           (error 'buffer-create "invalid buffer size (try giving command-queue instead of context)" source/size))
-        (buffer-create* source/size cq/context (or type 'blob) flags finalizer))))
+        (buffer-create* source/size cq/context (or type 'u8) flags finalizer))))
 
 (define buffer-size mem-size)
 (define buffer-type
@@ -649,41 +645,41 @@ if(type == CL_MEM_OBJECT_PIPE)           return (\"pipe\");
    ((foreign-lambda* int ((cl_command-queue cq) (cl_mem buffer)
                           (scheme-pointer src) (size_t offset) (size_t size))
                      "return(clEnqueueWriteBuffer(*cq, *buffer, CL_TRUE, offset, size, src, 0, NULL, NULL));")
-    cq buffer (srfi4-vector-blob src) offset (object-size src)))
+    cq buffer (srfi4-vector-bv src) offset (object-size src)))
   buffer)
 
 (define (buffer-read buffer cq #!key (type (buffer-type buffer)) (dst #f) (byte-offset 0) (bytes #f))
   (let* ((bytes (or bytes (if dst
                               (min (mem-size buffer) (object-size dst))
                               (mem-size buffer))))
-         (dst  (or dst (make-blob bytes)))) ;; TODO: clear
+         (dst  (or dst (make-u8vector bytes)))) ;; TODO: clear
     (status-check
      ((foreign-lambda* int ((cl_command-queue cq) (cl_mem buffer)
                             (scheme-pointer dst) (size_t offset) (size_t bytes))
                        "return(clEnqueueReadBuffer(*cq, *buffer, CL_TRUE, offset, bytes, dst, 0, NULL, NULL));")
-      cq buffer (srfi4-vector-blob dst) byte-offset bytes))
+      cq buffer (srfi4-vector-bv dst) byte-offset bytes))
 
-    ((blob->type-converter type) dst)))
+    ((bytevector->type-converter type) dst)))
 
 ;; ==================== program ====================
 
-(define-record cl_program blob)
-(define-record-printer program
+(define-record cl_program bv)
+(set! (record-printer cl_program)
   (lambda (x op)
     (display "#<program" op)
     ;; (write (program-size x) op)
     (display ">" op)))
 (define-foreign-type cl_program (c-pointer "cl_program")
-  (lambda (x) (location (cl_program-blob x)))
+  (lambda (x) (location (cl_program-bv x)))
   (lambda (x) (error "internal error: cannot return cl_program by value")))
 
 (define (program-release! program)
-  (when (cl_program-blob program)
+  (when (cl_program-bv program)
     (status-check ((foreign-lambda* int ((cl_program program))
                                     "return(clReleaseProgram(*program));")
                    program)
                   "clReleaseProgram" 'program-release!)
-    (cl_program-blob-set! program #f)))
+    (cl_program-bv-set! program #f)))
 
 (define (program-create context source #!key (finalizer (lambda (x) (set-finalizer! x program-release!))))
   (let ((program (make-cl_program (make-u8vector (foreign-value "sizeof(cl_program)" int)))))
@@ -723,7 +719,7 @@ if(type == CL_MEM_OBJECT_PIPE)           return (\"pipe\");
   (let* ((device devices)
          (status ((foreign-lambda* int ((cl_program program) (u8vector devices) (c-string options))
                                    "return(clBuildProgram(*program, 1, (cl_device_id*)devices, options, NULL, NULL));")
-                  program (cl_device-blob device) options)))
+                  program (cl_device-bv device) options)))
 
     (if (= status (foreign-value "CL_BUILD_PROGRAM_FAILURE" int))
         (error (conc "program-build: build-program-failure\n"
@@ -734,17 +730,17 @@ if(type == CL_MEM_OBJECT_PIPE)           return (\"pipe\");
 
 ;; ==================== kernel ====================
 
-(define-record cl_kernel blob)
+(define-record cl_kernel bv)
 (define-foreign-type cl_kernel (c-pointer "cl_kernel")
-  (lambda (x) (location (cl_kernel-blob x)))
+  (lambda (x) (location (cl_kernel-bv x)))
   (lambda (x) (error "internal error: cannot return cl_kernel by value")))
 
 
 (define (kernel-release! kernel)
-  (when (cl_kernel-blob kernel)
+  (when (cl_kernel-bv kernel)
     (status-check ((foreign-lambda* int ((cl_kernel kernel)) "return(clReleaseKernel(*kernel));") kernel)
                   "clReleaseKernel" 'kernel-release!)
-    (cl_kernel-blob-set! kernel #f)))
+    (cl_kernel-bv-set! kernel #f)))
 
 (define (kernel-create program name #!key (finalizer (lambda (x) (set-finalizer! x kernel-release!))))
   (let ((kernel (make-cl_kernel (make-u8vector (foreign-value "sizeof(cl_kernel)" int)))))
@@ -823,7 +819,7 @@ if(type == CL_MEM_OBJECT_PIPE)           return (\"pipe\");
       (list->size_t-array global-work-offsets)
       (list->size_t-array global-work-sizes)
       (list->size_t-array local-work-sizes)
-      (if wait (length wait) 0) (and wait (apply conc (map cl_event-blob wait)))
+      (if wait (length wait) 0) (and wait (list->u8vector (flatten (map (o u8vector->list cl_event-bv) wait))))
       event)
      "clEnqueueNDRangeKernel" 'kernel-enqueue)
     event))

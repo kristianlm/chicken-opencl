@@ -3,31 +3,31 @@
                 buffer-read buffer-size buffer-type buffer-write
 
                 cl_command-queue cl_command-queue?
-                cl_command-queue-blob cl_command-queue-blob-set!
+                cl_command-queue-bv cl_command-queue-bv-set!
                 cl_command-queue-context cl_command-queue-context-set!
 
                 cl_context      cl_context?
-                cl_context-blob cl_context-blob-set!
+                cl_context-bv cl_context-bv-set!
 
                 cl_device      cl_device?
-                cl_device-blob cl_device-blob-set!
+                cl_device-bv cl_device-bv-set!
 
                 cl-errors
 
                 cl_event      cl_event?
-                cl_event-blob cl_event-blob-set!
+                cl_event-bv cl_event-bv-set!
 
                 cl_kernel      cl_kernel?
-                cl_kernel-blob cl_kernel-blob-set!
+                cl_kernel-bv cl_kernel-bv-set!
 
                 cl_mem      cl_mem?
-                cl_mem-blob cl_mem-blob-set!
+                cl_mem-bv cl_mem-bv-set!
                 cl_mem-type cl_mem-type-set!
 
                 cl_platform cl_platform?
-                cl_platform-blob cl_platform-blob-set!
+                cl_platform-bv cl_platform-bv-set!
                 cl_program cl_program?
-                cl_program-blob cl_program-blob-set!
+                cl_program-bv cl_program-bv-set!
 
                 command-queue-context
                 command-queue-create command-queue-release!

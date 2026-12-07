@@ -1,4 +1,4 @@
-(import opencl srfi-4 chicken.string chicken.gc
+(import opencl srfi-4 chicken.number-vector chicken.string chicken.gc
         test
         (only srfi-18 thread-sleep!))
 
@@ -22,9 +22,9 @@
    (test "read smaller part" (u32vector 1 2)   (buffer-read A cq bytes: 8))
    (test "read smaller part" (u32vector 2 3 4) (buffer-read A cq bytes: 12 byte-offset: 4))
 
-   (let ((destination (u32vector->blob (u32vector 0 0 0 0))))
+   (let ((destination (u32vector->bytevector (u32vector 0 0 0 0))))
      (test "new dst" (u32vector 2 3 4 0) (buffer-read A cq dst: destination bytes: 12 byte-offset: 4))
-     (test "old dst" (u32vector 2 3 4 0) (blob->u32vector destination))))
+     (test "old dst" (u32vector 2 3 4 0) (bytevector->u32vector destination))))
 
   (define kernel (kernel-create (program-build (program-create context "
 __kernel void tt(__global uint *A) {
@@ -75,7 +75,7 @@ __kernel void test_options ( __global DATATYPE *out) { out[0] = 1; }
   (test-group
    "datatype conversion"
 
-   (test "buffer with no type"         'blob (buffer-type (buffer-create 32 context)))
+   (test "buffer with no type"           'u8 (buffer-type (buffer-create 32 context)))
    (test "buffer with explicit type"     'u8 (buffer-type (buffer-create 32 context type: 'u8)))
    (test "buffer by srfi4 vector type"  'f32 (buffer-type (buffer-create (f32vector 1 2) cq)))
    (test "buffer by srfi4 vector type"  'f64 (buffer-type (buffer-create (f64vector 1 2) cq)))
@@ -87,7 +87,7 @@ __kernel void test_options ( __global DATATYPE *out) { out[0] = 1; }
    (test "implicit buffer-type" (s32vector 1 2) (buffer-read b cq))
    (set! (buffer-type b) 'u32) ;; you're not really meant to modify this
    (test "explicit buffer type" (u32vector 1 2) (buffer-read b cq))
-   (test "explicit buffer-read type" (u32vector->blob (u32vector 1 2)) (buffer-read b cq type: 'blob)))
+   (test "explicit buffer-read type" (u32vector->bytevector (u32vector 1 2)) (buffer-read b cq type: 'u8)))
 
   (test-group
    "kernel argument types"
