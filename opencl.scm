@@ -372,6 +372,8 @@ void chicken_opencl_notify_cb(const char *errinfo, const void *private_info, siz
                   "clReleaseEvent" 'event-release!)
     (cl_event-bv-set! event #f)))
 
+;; for internal use only. note that the record-printer fails for
+;; uninitialized event structs (as expected).
 (define (event-allocate)
   (make-cl_event (make-u8vector (foreign-value "sizeof(cl_event)" int) 0)))
 
