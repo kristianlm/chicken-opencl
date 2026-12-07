@@ -95,8 +95,8 @@ void chicken_opencl_notify_cb(const char *errinfo, const void *private_info, siz
     (display "#<cl_platform " op)
     (write (platform-name x) op)
     (display ">" op)))
-(define-foreign-type cl_platform_id (c-pointer "cl_platform_id")
-  (lambda (x) (location (cl_platform-bv x)))
+(define-foreign-type cl_platform_id (scheme-pointer "cl_platform_id")
+  (lambda (x) (cl_platform-bv x))
   (lambda (x) (error "internal error: cannot return cl_platform_id by value")))
 
 (define size_cl_platform_id (foreign-value "sizeof(cl_platform_id *)" int))
@@ -154,8 +154,8 @@ void chicken_opencl_notify_cb(const char *errinfo, const void *private_info, siz
     (display "#<cl_device " op)
     (write (device-name x) op)
     (display ">" op)))
-(define-foreign-type cl_device_id (c-pointer "cl_device_id")
-  (lambda (x) (location (cl_device-bv x)))
+(define-foreign-type cl_device_id (scheme-pointer "cl_device_id")
+  (lambda (x) (cl_device-bv x))
   (lambda (x) (error "internal error: cannot return cl_device_id by value")))
 
 (define (platform-devices platform #!optional (device-type 'all))
@@ -321,8 +321,8 @@ void chicken_opencl_notify_cb(const char *errinfo, const void *private_info, siz
 ;; ==================== context ====================
 
 (define-record cl_context bv)
-(define-foreign-type cl_context (c-pointer "cl_context")
-  (lambda (x) (location (cl_context-bv x)))
+(define-foreign-type cl_context (scheme-pointer "cl_context")
+  (lambda (x) (cl_context-bv x))
   (lambda (x) (error "internal error: cannot return cl_context by value")))
 
 (define (context-release! context)
@@ -361,8 +361,8 @@ void chicken_opencl_notify_cb(const char *errinfo, const void *private_info, siz
     (display " " op)
     (write (event-status x) op)
     (display ">" op)))
-(define-foreign-type cl_event (c-pointer "cl_event")
-  (lambda (x) (and x (location (cl_event-bv x))))
+(define-foreign-type cl_event (scheme-pointer "cl_event")
+  (lambda (x) (and x (cl_event-bv x)))
   (lambda (x) (error "internal error: cannot return cl_event by value")))
 
 
@@ -441,8 +441,8 @@ void chicken_opencl_notify_cb(const char *errinfo, const void *private_info, siz
 ;; ==================== command queue ====================
 
 (define-record cl_command-queue bv context)
-(define-foreign-type cl_command-queue (c-pointer "cl_command_queue")
-  (lambda (x) (location (cl_command-queue-bv x)))
+(define-foreign-type cl_command-queue (scheme-pointer "cl_command_queue")
+  (lambda (x) (cl_command-queue-bv x))
   (lambda (x) (error "internal error: cannot return cl_command-queue by value")))
 
 
@@ -484,8 +484,8 @@ void chicken_opencl_notify_cb(const char *errinfo, const void *private_info, siz
     (display " " op)
     (write (mem-size x) op)
     (display ">" op)))
-(define-foreign-type cl_mem (c-pointer "cl_mem")
-  (lambda (x) (location (cl_mem-bv x)))
+(define-foreign-type cl_mem (scheme-pointer "cl_mem")
+  (lambda (x) (cl_mem-bv x))
   (lambda (x) (error "internal error: cannot return cl_mem by value")))
 
 (define-foreign-type cl_mem_info int)
@@ -669,8 +669,8 @@ if(type == CL_MEM_OBJECT_PIPE)           return (\"pipe\");
     (display "#<program" op)
     ;; (write (program-size x) op)
     (display ">" op)))
-(define-foreign-type cl_program (c-pointer "cl_program")
-  (lambda (x) (location (cl_program-bv x)))
+(define-foreign-type cl_program (scheme-pointer "cl_program")
+  (lambda (x) (cl_program-bv x))
   (lambda (x) (error "internal error: cannot return cl_program by value")))
 
 (define (program-release! program)
@@ -731,8 +731,8 @@ if(type == CL_MEM_OBJECT_PIPE)           return (\"pipe\");
 ;; ==================== kernel ====================
 
 (define-record cl_kernel bv)
-(define-foreign-type cl_kernel (c-pointer "cl_kernel")
-  (lambda (x) (location (cl_kernel-bv x)))
+(define-foreign-type cl_kernel (scheme-pointer "cl_kernel")
+  (lambda (x) (cl_kernel-bv x))
   (lambda (x) (error "internal error: cannot return cl_kernel by value")))
 
 
