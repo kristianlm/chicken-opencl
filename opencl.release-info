@@ -1,8 +1,4 @@
 ;; -*- scheme -*-
 (repo git    "git://github.com/kristianlm/chicken-opencl.git")
 (uri targz "https://github.com/kristianlm/chicken-opencl/tarball/{egg-release}")
-(release "1.4")
-(release "1.3")
-(release "1.2")
-(release "1.1")
-(release "1.0")
+(release "1.6")
