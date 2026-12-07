@@ -61,7 +61,7 @@ useful:
 
 ```scheme
 (import srfi-4 opencl)
-
+;;
 (define device (car (flatten (map platform-devices (platforms)))))
 (define context (context-create device))
 (define cq (command-queue-create context device))
@@ -139,12 +139,12 @@ page](https://www.khronos.org/registry/OpenCL/sdk/1.1/docs/man/xhtml/clCreateBuf
 If `c` is a `cl_context`, `s` (s for source) must be an integer
 representing the buffer size in bytes.
 
-If `c` is a `cl_command-queue`, `s` must be a srfi-4 vector or a
-blob. The content of `s` is copied to the newly created buffer
-`buffer` using `buffer-write`. The size in bytes of this buffer and
-the size in bytes of `s` will be equal.
+If `c` is a `cl_command-queue`, `s` must be a srfi-4 vector (or a
+u8vector/bytevector). The content of `s` is copied to the newly
+created buffer `buffer` using `buffer-write`. The size in bytes of
+this buffer and the size in bytes of `s` will be equal.
 
-`type` defaults to the type of `s` for srfi-4 vectors, or `blob` if
+`type` defaults to the type of `s` for srfi-4 vectors, or `u8` if
 `s` is an integer. If `s` is an integer, `type` can be explicitly
 supplied. See `buffer-type` for valid values.
 
@@ -158,19 +158,19 @@ page](https://www.khronos.org/registry/OpenCL/sdk/1.1/docs/man/xhtml/clEnqueueWr
 blocking writes are supported.
 
 `cq` must be a valid `cl_command-queue`. `src` must be a srfi-4 vector
-or a blob. `offset` is the offset in bytes in the buffer object to
-write to.
+(or bytevector). `offset` is the offset in bytes in the buffer object
+to write to.
 
     [procedure] (buffer-read buffer cq #!key type (dst #f) (byte-offset 0) (bytes #f)) => srfi-4-vector
 
 Copy the content of `buffer` into host memory. The returned object is
-`dst` if supplied, otherwise a newly allocated srfi-4 vector or
-blob. Which vector type depends on `type`, which defaults to
-`(buffer-type buffer)`. If supplied, `dst` must be a srfi-4 vector or
-blob and its content will be overwritten with data from `buffer`.
+`dst` if supplied, otherwise a newly allocated srfi-4 vector. Which
+vector type depends on `type`, which defaults to `(buffer-type
+buffer)`. If supplied, `dst` must be a srfi-4 vector (or bytevector)
+and its content will be overwritten with data from `buffer`.
 
 If supplied, `bytes` must be the number of bytes to copy. If supplied,
-`byte-offset` must be the number of bytes to skip in `buffer`.
+`byte-offset` must be the number of leading bytes to skip in `buffer`.
 
     [procedure] (buffer-size buffer) => integer
 
@@ -314,7 +314,7 @@ Predicates for record types. `buffer` object are `cl_mem?` records.
 - [ ] event support for buffer commands
 - [ ] event callbacks
 - [ ] event blocking (`clWaitForEvents`)
-- [ ] OpenCL <-> OpenGL interop
+- [ ] OpenCL--OpenGL interop
 
 So far everything is blocking. Implementing the non-blocking API would
 complicate things as the Chicken GC might get in the way.
